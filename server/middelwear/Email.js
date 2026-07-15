@@ -1,5 +1,5 @@
 const dotenv = require("dotenv");
-const { transporter } = require("./EmailConfig");
+const  transporter  = require("./EmailConfig");
 
 dotenv.config();
 

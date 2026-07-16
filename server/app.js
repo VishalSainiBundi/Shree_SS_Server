@@ -1,45 +1,87 @@
+// const express = require("express");
+// const cors = require("cors");
+// const { config } = require("dotenv");
+// const mongoose = require("mongoose");
+// const path = require("path");
+
+// const UserRouter = require("./routes/userRoute");
+// const propertyRoute = require("./routes/propertyRoute");
+
+// const PORT = process.env.PORT || 5000;
+
+// const app = express();
+
+// const fileUpload = require("express-fileupload");
+// const  connectDB = require("./connectDB");
+
+// // MIDDLEWARE
+// app.use(fileUpload());
+
+// app.use(cors());
+
+// app.use(express.json());
+
+// config();
+
+// // STATIC FOLDER
+// app.use(express.static(path.join(__dirname, "public")));
+
+// // ROUTES
+// app.use("/user", UserRouter);
+
+// app.use("/property", propertyRoute);
+
+// // DATABASE
+// // mongoose
+// //   .connect("mongodb://localhost:27017/", {
+// //     dbName: "RealEstate",
+// //   })
+
+// connectDB()
+
+//   .then(() => {
+//     app.listen(PORT, () =>
+//       console.log("server start")
+//     );
+//   })
+
+//   .catch((error) =>
+//     console.log(error)
+//   );
+
+
 const express = require("express");
 const cors = require("cors");
 const { config } = require("dotenv");
-const mongoose = require("mongoose");
-const path = require("path");
 
+config(); // Load .env first
+
+const path = require("path");
+const fileUpload = require("express-fileupload");
+
+const connectDB = require("./connectDB");
 const UserRouter = require("./routes/userRoute");
 const propertyRoute = require("./routes/propertyRoute");
 
 const app = express();
 
-const fileUpload = require("express-fileupload");
+const PORT = process.env.PORT || 5000;
 
-// MIDDLEWARE
 app.use(fileUpload());
-
 app.use(cors());
-
 app.use(express.json());
 
-config();
-
-// STATIC FOLDER
 app.use(express.static(path.join(__dirname, "public")));
 
-// ROUTES
 app.use("/user", UserRouter);
-
 app.use("/property", propertyRoute);
 
-// DATABASE
-mongoose
-  .connect("mongodb://localhost:27017/", {
-    dbName: "RealEstate",
-  })
-
+connectDB()
   .then(() => {
-    app.listen(5000, () =>
-      console.log("server start")
-    );
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
   })
-
-  .catch((error) =>
-    console.log(error)
-  );
+  .catch((err) => {
+    console.error(err);
+  });

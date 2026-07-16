@@ -53,11 +53,10 @@
 const express = require("express");
 const cors = require("cors");
 const { config } = require("dotenv");
-
-config(); // Load .env first
-
 const path = require("path");
 const fileUpload = require("express-fileupload");
+
+config();
 
 const connectDB = require("./connectDB");
 const UserRouter = require("./routes/userRoute");
@@ -67,12 +66,30 @@ const app = express();
 
 const PORT = process.env.PORT || 5000;
 
-app.use(fileUpload());
-app.use(cors());
+// Middleware
+app.use(cors({
+  origin: [
+    "http://localhost:3000",
+    "https://YOUR-VERCEL-APP.vercel.app" // अपनी Vercel URL डालें
+  ],
+  credentials: true,
+}));
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(fileUpload());
 
 app.use(express.static(path.join(__dirname, "public")));
 
+// Health Check
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Backend is running 🚀",
+  });
+});
+
+// Routes
 app.use("/user", UserRouter);
 app.use("/property", propertyRoute);
 
@@ -83,5 +100,5 @@ connectDB()
     });
   })
   .catch((err) => {
-    console.error(err);
+    console.error("MongoDB Error:", err);
   });

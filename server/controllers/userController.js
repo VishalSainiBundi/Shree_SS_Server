@@ -46,104 +46,194 @@ const originalPassword = decryptPassword(user.password)
 }
 
 
+// const register = async (req, res) => {
+
+//     const data = req.body
+
+//     try {
+
+//         // PASSWORD MATCH
+//         if (data.password !== data.c_password) {
+//             return res.send({
+//                 flag: 0,
+//                 message: "Passwords do not match"
+//             })
+//         }
+
+//         // EMAIL CHECK
+//         const emailCheck = await Usermodel.findOne({ email: data.email })
+//         if (emailCheck) {
+//             return res.send({
+//                 flag: 0,
+//                 message: "Email already exists"
+//             })
+//         }
+
+//         // NUMBER CHECK
+//         if(data.number){
+//         const numberCheck = await Usermodel.findOne({ number: data.number })
+//         if (numberCheck) {
+//             return res.send({
+//                 flag: 0,
+//                 message: "Number already exists"
+//             })
+//         }
+//     }
+
+//         const encrypted = encryptPassword(data.password);
+
+//         const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+//         function generate10DigitNumber() {
+//   return Math.floor(1000000000 + Math.random() * 9000000000);
+// }
+
+// const demonumber = generate10DigitNumber();
+
+// function generateDemoAadhaar() {
+//   let aadhaar = "";
+
+//   for (let i = 0; i < 12; i++) {
+//     aadhaar += Math.floor(Math.random() * 10);
+//   }
+
+//   return aadhaar;
+// }
+
+// const demoAadhaar = generateDemoAadhaar();
+
+
+//         // CREATE USER
+//         const user = new Usermodel({
+//             name: data.name,
+//             state: data.state,
+//             location: data.location,
+//             id_proofType: data.id_proofType,
+//             type: data.type,
+//             email: data.email,
+//             password: encrypted,
+//             gender: data.gender,
+//             number: data.number || `DEMO-${demonumber}`,
+//             dob: data.dob,
+//             address: data.address,
+//             id_proof: data.id_proof || `Demo-${demoAadhaar}` ,
+//             image: data.image,
+//             profession: data.profession,
+//             exprince: data.exprince,
+//             verifycode:verifyCode
+//         })
+
+//         // SAVE
+//         await user.save()
+
+//        await sendVerification(user.email, verifyCode)
+//     //    console.log(user.email, verifycode)
+
+//         res.send({
+//             flag: 0,
+//             message: "Registration successful",
+//             data: user
+//         })
+
+//     } catch (error) {
+//         console.log(error.message)
+//         res.send({
+//             flag: 1,
+//             message: error.message
+//         })
+//     }
+// }
+
+
 const register = async (req, res) => {
+  const data = req.body;
 
-    const data = req.body
-
-    try {
-
-        // PASSWORD MATCH
-        if (data.password !== data.c_password) {
-            return res.send({
-                flag: 0,
-                message: "Passwords do not match"
-            })
-        }
-
-        // EMAIL CHECK
-        const emailCheck = await Usermodel.findOne({ email: data.email })
-        if (emailCheck) {
-            return res.send({
-                flag: 0,
-                message: "Email already exists"
-            })
-        }
-
-        // NUMBER CHECK
-        if(data.number){
-        const numberCheck = await Usermodel.findOne({ number: data.number })
-        if (numberCheck) {
-            return res.send({
-                flag: 0,
-                message: "Number already exists"
-            })
-        }
+  try {
+    // PASSWORD MATCH
+    if (data.password !== data.c_password) {
+      return res.status(400).json({
+        flag: 1,
+        message: "Passwords do not match",
+      });
     }
 
-        const encrypted = encryptPassword(data.password);
+    // EMAIL CHECK
+    const emailCheck = await Usermodel.findOne({ email: data.email });
+    if (emailCheck) {
+      return res.status(400).json({
+        flag: 1,
+        message: "Email already exists",
+      });
+    }
 
-        const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // NUMBER CHECK
+    if (data.number) {
+      const numberCheck = await Usermodel.findOne({ number: data.number });
 
-        function generate10DigitNumber() {
-  return Math.floor(1000000000 + Math.random() * 9000000000);
-}
+      if (numberCheck) {
+        return res.status(400).json({
+          flag: 1,
+          message: "Number already exists",
+        });
+      }
+    }
 
-const demonumber = generate10DigitNumber();
+    const encrypted = encryptPassword(data.password);
+    const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
 
-function generateDemoAadhaar() {
-  let aadhaar = "";
+    const demonumber = Math.floor(1000000000 + Math.random() * 9000000000);
+    const demoAadhaar = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join("");
 
-  for (let i = 0; i < 12; i++) {
-    aadhaar += Math.floor(Math.random() * 10);
+    const user = new Usermodel({
+      name: data.name,
+      state: data.state,
+      location: data.location,
+      id_proofType: data.id_proofType,
+      type: data.type,
+      email: data.email,
+      password: encrypted,
+      gender: data.gender,
+      number: data.number || `DEMO-${demonumber}`,
+      dob: data.dob,
+      address: data.address,
+      id_proof: data.id_proof || `Demo-${demoAadhaar}`,
+      image: data.image,
+      profession: data.profession,
+      exprince: data.exprince,
+      verifycode: verifyCode,
+    });
+
+    await user.save();
+
+    const emailResult = await sendVerification(user.email, verifyCode);
+
+    console.log("Email Result:", emailResult);
+
+    if (!emailResult.success) {
+      await Usermodel.findByIdAndDelete(user._id);
+
+      return res.status(500).json({
+        flag: 1,
+        message: "Failed to send verification email.",
+        error: emailResult.error,
+      });
+    }
+
+    return res.status(200).json({
+      flag: 0,
+      message: "Registration successful. Verification email sent.",
+      data: user,
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      flag: 1,
+      message: error.message,
+    });
   }
-
-  return aadhaar;
-}
-
-const demoAadhaar = generateDemoAadhaar();
-
-
-        // CREATE USER
-        const user = new Usermodel({
-            name: data.name,
-            state: data.state,
-            location: data.location,
-            id_proofType: data.id_proofType,
-            type: data.type,
-            email: data.email,
-            password: encrypted,
-            gender: data.gender,
-            number: data.number || `DEMO-${demonumber}`,
-            dob: data.dob,
-            address: data.address,
-            id_proof: data.id_proof || `Demo-${demoAadhaar}` ,
-            image: data.image,
-            profession: data.profession,
-            exprince: data.exprince,
-            verifycode:verifyCode
-        })
-
-        // SAVE
-        await user.save()
-
-       await sendVerification(user.email, verifyCode)
-    //    console.log(user.email, verifycode)
-
-        res.send({
-            flag: 0,
-            message: "Registration successful",
-            data: user
-        })
-
-    } catch (error) {
-        console.log(error.message)
-        res.send({
-            flag: 1,
-            message: error.message
-        })
-    }
-}
-
+};
 
 const verify = async (req, res) => {
   try {

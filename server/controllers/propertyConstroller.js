@@ -6,7 +6,7 @@ const  generateUniqueImageName  = require('../helper/helper');
 const get=async (req,res)=>{
 try{
   const data=  await Propertymodel.find()
-const imgUrl="http://localhost:5000/img/property/"
+const imgUrl = "https://propertyss.onrender.com/img/property/front_image/";
   res.send({
     imgUrl,
     data,
